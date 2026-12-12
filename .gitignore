@@ -6,21 +6,15 @@
 /out
 next-env.d.ts
 
-# production
-/build
+# cloudflare build output
+/.vercel
+/.wrangler
 
-# env
+# local secrets
+.dev.vars
 .env
 .env*.local
-
-# database (dev)
-/prisma/*.db
-/prisma/*.db-journal
 
 # misc
 .DS_Store
 *.log
-
-# local run logs
-devlog.txt
-runlog.txt

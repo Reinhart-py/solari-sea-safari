@@ -1,24 +1,35 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/db';
+import { getDB } from '@/lib/db';
 
+export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
+
+type SlotRow = { id: string; date: string; time: string; remaining: number };
 
 // GET /api/slots — upcoming slots with remaining capacity.
 export async function GET() {
+  const db = getDB();
   const today = new Date().toISOString().slice(0, 10);
 
-  const slots = await prisma.slot.findMany({
-    where: { date: { gte: today } },
-    orderBy: [{ date: 'asc' }, { time: 'asc' }],
-    include: {
-      bookings: { where: { status: { in: ['PENDING', 'CONFIRMED'] } }, select: { adults: true, children: true } },
-    },
-  });
+  const { results } = await db
+    .prepare(
+      `SELECT s.id, s.date, s.time,
+              s.capacity - COALESCE(
+                (SELECT SUM(b.adults + b.children) FROM Booking b
+                 WHERE b.slotId = s.id AND b.status IN ('PENDING','CONFIRMED')), 0) AS remaining
+       FROM Slot s
+       WHERE s.date >= ?1
+       ORDER BY s.date ASC, s.time ASC`,
+    )
+    .bind(today)
+    .all<SlotRow>();
 
-  const data = slots.map((s) => {
-    const taken = s.bookings.reduce((n, b) => n + b.adults + b.children, 0);
-    return { id: s.id, date: s.date, time: s.time, remaining: Math.max(0, s.capacity - taken) };
-  });
+  const slots = (results ?? []).map((r) => ({
+    id: r.id,
+    date: r.date,
+    time: r.time,
+    remaining: Math.max(0, Number(r.remaining)),
+  }));
 
-  return NextResponse.json({ slots: data });
+  return NextResponse.json({ slots });
 }

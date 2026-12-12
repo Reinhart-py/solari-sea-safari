@@ -20,7 +20,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     fetch('/api/slots')
-      .then((r) => r.json())
+      .then((r) => r.json() as Promise<{ slots: Slot[] }>)
       .then((d) => setSlots(d.slots || []))
       .catch(() => setSlots([]));
   }, []);
@@ -39,8 +39,11 @@ export default function CheckoutPage() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ slotId, adults, children, ...form }),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      const data = (await res.json()) as {
+        error?: string;
+        booking?: { ref: string; total: number; currency: string };
+      };
+      if (!res.ok || !data.booking) {
         setStatus('error');
         setMessage(data.error || 'Something went wrong.');
         return;

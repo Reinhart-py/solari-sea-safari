@@ -1,5 +1,3 @@
-import nodemailer from 'nodemailer';
-
 type Confirmation = {
   ref: string;
   name: string;
@@ -11,46 +9,30 @@ type Confirmation = {
   currency: string;
 };
 
-// Sends a booking confirmation. If SMTP is not configured, the confirmation
-// is logged to the server console instead, so the flow still works in dev.
+// Sends a booking confirmation. On the Workers runtime there is no SMTP, so
+// this POSTs to an email webhook when EMAIL_WEBHOOK_URL is set (for example a
+// Make/Zapier hook or an email API), and otherwise just logs the confirmation.
 export async function sendConfirmationEmail(to: string, b: Confirmation) {
   const guests = b.adults + b.children;
-  const subject = `Your Solari Sea Safari booking — ${b.ref}`;
-  const text = [
-    `Hi ${b.name},`,
-    ``,
-    `Your booking is confirmed.`,
-    ``,
-    `Reference: ${b.ref}`,
-    `Date: ${b.date} at ${b.time} (GST)`,
-    `Guests: ${guests} (${b.adults} adult, ${b.children} child)`,
-    `Total paid: ${b.currency} ${b.total}`,
-    ``,
-    `We will share your exact meeting pin before the day.`,
-    `See you on the water.`,
-    ``,
-    `Solari Sea Safari, JBR, Dubai`,
-  ].join('\n');
+  const payload = {
+    to,
+    subject: `Your Solari Sea Safari booking — ${b.ref}`,
+    booking: { ...b, guests },
+  };
 
-  const host = process.env.SMTP_HOST;
-  if (!host) {
-    console.log('[email] SMTP not configured — confirmation logged only:\n', { to, subject, text });
+  const hook = process.env.EMAIL_WEBHOOK_URL;
+  if (!hook) {
+    console.log('[email] EMAIL_WEBHOOK_URL not set — confirmation logged only:', payload);
     return;
   }
 
-  const transport = nodemailer.createTransport({
-    host,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: Number(process.env.SMTP_PORT) === 465,
-    auth: process.env.SMTP_USER
-      ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-      : undefined,
-  });
-
-  await transport.sendMail({
-    from: process.env.EMAIL_FROM || 'Solari Sea Safari <bookings@solariseasafari.ae>',
-    to,
-    subject,
-    text,
-  });
+  try {
+    await fetch(hook, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    console.error('[email] failed to post confirmation:', err);
+  }
 }

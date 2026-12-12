@@ -19,7 +19,7 @@ export default function ContactPage() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(form),
       });
-      const data = await res.json();
+      const data = (await res.json()) as { error?: string };
       if (!res.ok) {
         setStatus('error');
         setMessage(data.error || 'Something went wrong.');

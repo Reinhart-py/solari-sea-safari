@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/db';
+import { getDB, rowId } from '@/lib/db';
 
+export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
 // POST /api/enquiries — store a contact or support message.
@@ -17,16 +18,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid email address.' }, { status: 400 });
   }
 
-  await prisma.enquiry.create({
-    data: {
-      type: ['GENERAL', 'BOOKING', 'COMPLAINT'].includes(String(type)) ? String(type) : 'GENERAL',
-      name: String(name).slice(0, 120),
-      email: String(email).slice(0, 120),
-      phone: phone ? String(phone).slice(0, 40) : null,
-      bookingRef: bookingRef ? String(bookingRef).slice(0, 40) : null,
-      message: String(message).slice(0, 2000),
-    },
-  });
+  const db = getDB();
+  const kind = ['GENERAL', 'BOOKING', 'COMPLAINT'].includes(String(type)) ? String(type) : 'GENERAL';
+
+  await db
+    .prepare(
+      `INSERT INTO Enquiry (id, type, name, email, phone, bookingRef, message)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`,
+    )
+    .bind(
+      rowId('eq'),
+      kind,
+      String(name).slice(0, 120),
+      String(email).slice(0, 120),
+      phone ? String(phone).slice(0, 40) : null,
+      bookingRef ? String(bookingRef).slice(0, 40) : null,
+      String(message).slice(0, 2000),
+    )
+    .run();
 
   return NextResponse.json({ ok: true });
 }

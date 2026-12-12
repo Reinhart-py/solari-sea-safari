@@ -1,12 +1,11 @@
-import { PrismaClient } from '@prisma/client';
+import { getRequestContext } from '@cloudflare/next-on-pages';
 
-// Reuse a single Prisma client across hot reloads in development.
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+// The Cloudflare D1 database bound as `DB` (see wrangler.toml).
+export function getDB(): D1Database {
+  return getRequestContext().env.DB;
+}
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
-  });
-
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+// A short, collision-resistant id for a row.
+export function rowId(prefix: string): string {
+  return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
+}
