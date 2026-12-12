@@ -5,25 +5,16 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        navy: {
-          DEFAULT: '#081220',
-          soft: '#0E2234',
-        },
-        gold: {
-          DEFAULT: '#C6A15B',
-          dark: '#A9863F',
-        },
-        mist: '#F4F1EA',
-        // the original markup uses `ocean` for the accent; keep it mapped
-        // to the gold so existing class names stay valid.
+        navy: '#0A1E2B',
+        mist: '#F4F2ED',
         ocean: {
-          DEFAULT: '#C6A15B',
-          dark: '#A9863F',
+          DEFAULT: '#1B6CA8',
+          dark: '#14547F',
         },
       },
       fontFamily: {
-        sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'Helvetica', 'Arial', 'sans-serif'],
-        display: ['var(--font-display)', 'Cormorant', 'Georgia', 'serif'],
+        sans: ['ui-sans-serif', 'system-ui', 'Segoe UI', 'Helvetica', 'Arial', 'sans-serif'],
+        display: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
       },
       letterSpacing: {
         widest2: '0.25em',

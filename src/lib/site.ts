@@ -26,12 +26,6 @@ export const INCLUSIONS = [
   'Soft drinks included',
 ] as const;
 
-export const GALLERY = [
-  { src: '/assets/solari-evening.webp', alt: 'Solari camp glowing after dark at JBR' },
-  { src: '/assets/solari-drummer.webp', alt: 'Live drummer performing at the Solari beach camp' },
-  { src: '/assets/solari-fire-show.webp', alt: 'Fire performer at the Solari Sea Safari evening show' },
-] as const;
-
 export const JOURNEY = [
   {
     n: '01', title: 'On the Water',
